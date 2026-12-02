@@ -204,27 +204,40 @@ in
   );
 
   # plasma-manager only re-applies the scheme when its name changes. This runs
-  # at the next login after the colors change (the hash changes the script),
-  # and goes through Breeze Dark because Plasma skips re-applying the scheme
-  # that is already active.
+  # after the colors change, and goes through Breeze Dark because Plasma skips
+  # re-applying the scheme that is already active.
+  #
+  # The stamp lives outside plasma-manager's directory on purpose: strictMode
+  # (overrideConfig) deletes its last_run_* files on every rebuild, so
+  # applyPlasmaNow would re-run this every time. The double scheme switch
+  # pushes two GTK theme changes through xsettingsd, which makes running
+  # Electron apps (Equibop) segfault.
   programs.plasma.startup.startupScript."rice_colorscheme" = {
     priority = 2;
     text = ''
-      # Red Flake Noir colors: ${builtins.hashString "sha256" colorSchemeText}
-      plasma-apply-colorscheme BreezeDark >/dev/null
-      plasma-apply-colorscheme RedFlakeNoir
+      stamp="${config.xdg.stateHome}/red-flake-rice/applied-colorscheme"
+      want="${builtins.hashString "sha256" colorSchemeText}"
+      if [ "$(cat "$stamp" 2>/dev/null)" != "$want" ]; then
+        plasma-apply-colorscheme BreezeDark >/dev/null
+        plasma-apply-colorscheme RedFlakeNoir
+        mkdir -p "''${stamp%/*}" && echo "$want" > "$stamp"
+      fi
     '';
   };
 
   # Same for the Plasma style: a running Plasma keeps showing the old dock
   # SVGs until the style is applied again, and Plasma skips that when the style
-  # is already active. A fresh login doesn't need it, but it's harmless there.
+  # is already active. Same stamp guard as above.
   programs.plasma.startup.startupScript."rice_desktoptheme" = {
     priority = 2;
     text = ''
-      # Red Flake Noir style: ${plasmaStyle}
-      plasma-apply-desktoptheme default >/dev/null
-      plasma-apply-desktoptheme red-flake-noir
+      stamp="${config.xdg.stateHome}/red-flake-rice/applied-desktoptheme"
+      want="${plasmaStyle}"
+      if [ "$(cat "$stamp" 2>/dev/null)" != "$want" ]; then
+        plasma-apply-desktoptheme default >/dev/null
+        plasma-apply-desktoptheme red-flake-noir
+        mkdir -p "''${stamp%/*}" && echo "$want" > "$stamp"
+      fi
     '';
   };
 
