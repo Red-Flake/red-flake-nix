@@ -95,6 +95,7 @@ in
     modules = fullDesktopModules ++ [
       # Pascal-specific modules
       ../common/modules/ssh-config.nix
+      ../pascal/modules/ssh-config.nix
       ../pascal/modules/ghostty.nix
       ../pascal/modules/firefox.nix
       ../pascal/modules/equibop.nix

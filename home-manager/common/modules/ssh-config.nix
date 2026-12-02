@@ -40,6 +40,9 @@ in
   # Set ~/.ssh/config for reverse-ssh
   home.file.".ssh/config" = {
     text = ''
+      # Host entries kept outside this repo (see pascal/modules/ssh-config.nix)
+      Include ~/.ssh/config.d/*
+
       Host target
           Hostname 127.0.0.1
           Port 8888
