@@ -1,15 +1,21 @@
-{ pkgs, ... }:
+{ pkgsUnstable, ... }:
+let
+  # Latest release (stable nixpkgs lags behind). Used everywhere below so the
+  # autostart service and the desktop entry run the same build.
+  inherit (pkgsUnstable) ghostty;
+in
 {
   # Enable Ghostty to auto-start at login (runs in background with no window)
   # This makes subsequent terminal opens nearly instant via D-Bus
   # We create the symlink directly since programs.ghostty.systemd.enable only
   # installs the service file but doesn't enable it
   xdg.configFile."systemd/user/graphical-session.target.wants/app-com.mitchellh.ghostty.service" = {
-    source = "${pkgs.ghostty}/share/systemd/user/app-com.mitchellh.ghostty.service";
+    source = "${ghostty}/share/systemd/user/app-com.mitchellh.ghostty.service";
   };
 
   programs.ghostty = {
     enable = true;
+    package = ghostty;
     enableZshIntegration = true;
     installBatSyntax = true;
     installVimSyntax = true;
@@ -122,7 +128,7 @@
     name = "Ghostty";
     comment = "A terminal emulator";
     icon = "com.mitchellh.ghostty";
-    exec = "${pkgs.ghostty}/bin/ghostty +new-window"; # Fast D-Bus path!
+    exec = "${ghostty}/bin/ghostty +new-window"; # Fast D-Bus path!
     type = "Application";
     categories = [ "System" "TerminalEmulator" ];
     startupNotify = true;
@@ -130,7 +136,7 @@
     actions = {
       "new-window" = {
         name = "New Window";
-        exec = "${pkgs.ghostty}/bin/ghostty +new-window";
+        exec = "${ghostty}/bin/ghostty +new-window";
       };
     };
     settings = {
