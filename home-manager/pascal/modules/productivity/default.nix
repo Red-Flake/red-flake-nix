@@ -6,14 +6,23 @@
 #    command and as an evening notification, logged to ~/.local/share/productivity/log.csv
 #    `productivity-today --unmatched 7` lists what did not count as work in the last
 #    7 days; add missing apps to workApps and sites to workTitles below.
+#  - bedtime: warnings before a fixed bedtime, then the screen locks again every few
+#    minutes until the morning. `bedtime off "reason"` skips tonight (logged),
+#    `bedtime status` shows the settings and the log (~/.local/share/productivity/bedtime.log).
+#  - aw-report: daily active time over a period as HTML/CSV/JSON
+#    (`aw-report --from 2026-11-01 --to 2026-11-30 --out ~/nov`).
+#  - report-export: weekly (Sunday 17:30) and monthly (1st, 09:30) ZIP in ~/Reports with
+#    the aw-report, both logs and the beacon journal, to attach in a Claude chat.
+#    By hand: `report-export week`, `report-export week last`, `report-export month 2026-11`.
 #
 # Check after a rebuild:
 #   systemctl --user status activitywatch activitywatch-watcher-awatcher break-reminder
-#   systemctl --user list-timers productivity-today
+#   systemctl --user list-timers productivity-today bedtime report-week report-month
 # Test the reminder without waiting 90 min:
 #   systemctl --user stop break-reminder
 #   ACTIVE_MINUTES=2 break-reminder    # shows within a minute if you were active 2 min, then Ctrl+C
 #   systemctl --user start break-reminder
+# Test bedtime: BEDTIME=<in 10 min> bedtime check    (warns, or locks once it is past)
 { config
 , lib
 , pkgs
@@ -37,6 +46,51 @@ let
     export WORK_APPS=${regex cfg.workApps} WORK_TITLES=${regex cfg.workTitles} WORK_DOMAINS=${regex cfg.workDomains}
     exec ${pkgs.python3.interpreter} -I ${./productivity-today.py} "$@"
   '';
+
+  # Settings are baked into the wrappers, so a run by hand matches the timer.
+  pythonBin = name: script: env: pkgs.writeShellScriptBin name ''
+    ${lib.concatStrings (lib.mapAttrsToList (k: v: "export ${k}=${lib.escapeShellArg v}\n") env)}
+    exec ${pkgs.python3.interpreter} -I ${script} "$@"
+  '';
+
+  bedtimeEnv = {
+    NOTIFY_SEND = notifySend;
+    BEDTIME = cfg.bedtime.time;
+    BEDTIME_UNTIL = cfg.bedtime.until;
+    BEDTIME_WARN = lib.concatMapStringsSep "," toString cfg.bedtime.warnMinutes;
+    BEDTIME_RELOCK_MINUTES = toString cfg.bedtime.relockMinutes;
+    BEDTIME_SUSPEND = if cfg.bedtime.suspend then "1" else "0";
+    LOGINCTL = lib.getExe' pkgs.systemd "loginctl";
+    SYSTEMCTL = lib.getExe' pkgs.systemd "systemctl";
+  };
+  bedtime = pythonBin "bedtime" ./bedtime.py bedtimeEnv;
+
+  awReport = pythonBin "aw-report" ./aw-report.py { AW_URL = awUrl; };
+
+  reportExport = pythonBin "report-export" ./report-export.py {
+    NOTIFY_SEND = notifySend;
+    AW_REPORT = lib.getExe awReport;
+    REPORT_DIR = cfg.reports.dir;
+    BEACON_URL = cfg.reports.beaconUrl;
+    BEACON_TOKEN_FILE = cfg.reports.beaconTokenFile;
+    BEDTIME = lib.optionalString cfg.bedtime.enable cfg.bedtime.time;
+  };
+
+  reportService = description: kind: lib.mkIf cfg.reports.enable {
+    Unit.Description = description;
+    Service = {
+      Type = "oneshot";
+      ExecStart = "${lib.getExe reportExport} ${kind} --scheduled --notify";
+    };
+  };
+  reportTimer = description: onCalendar: lib.mkIf cfg.reports.enable {
+    Unit.Description = description;
+    Timer = {
+      OnCalendar = onCalendar;
+      Persistent = true;
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
 
   session = {
     After = [ "graphical-session.target" ];
@@ -350,10 +404,71 @@ in
         Page titles still count via workTitles.
       '';
     };
+
+    bedtime = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Fixed bedtime: warnings before it, then lock the screen again and again until `until`.";
+      };
+      time = lib.mkOption {
+        type = lib.types.str;
+        default = "01:00";
+        description = "Bedtime (HH:MM).";
+      };
+      until = lib.mkOption {
+        type = lib.types.str;
+        default = "05:00";
+        description = "Keep locking until this time (HH:MM).";
+      };
+      warnMinutes = lib.mkOption {
+        type = lib.types.listOf lib.types.int;
+        default = [ 45 15 5 ];
+        description = "Warn this many minutes before bedtime; 15 and less are critical.";
+      };
+      relockMinutes = lib.mkOption {
+        type = lib.types.int;
+        default = 5;
+        description = "After unlocking past bedtime, lock again after this many minutes.";
+      };
+      suspend = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Also suspend after locking (interrupts running jobs).";
+      };
+    };
+
+    reports = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Weekly (Sunday 17:30) and monthly (1st, 09:30) report ZIP; a missed run is caught up.";
+      };
+      dir = lib.mkOption {
+        type = lib.types.str;
+        default = "${config.home.homeDirectory}/Reports";
+        defaultText = lib.literalExpression ''"''${config.home.homeDirectory}/Reports"'';
+        description = "Directory for the report ZIPs.";
+      };
+      beaconUrl = lib.mkOption {
+        type = lib.types.str;
+        default = config.programs.beacon.serverUrl or "";
+        defaultText = lib.literalExpression "config.programs.beacon.serverUrl";
+        description = "beacon server to include the journal export from; empty to skip.";
+      };
+      beaconTokenFile = lib.mkOption {
+        type = lib.types.str;
+        default = config.programs.beacon.tokenFile or "";
+        defaultText = lib.literalExpression "config.programs.beacon.tokenFile";
+        description = "File with the beacon token.";
+      };
+    };
   };
 
   config = {
-    home.packages = [ breakReminder productivityToday ];
+    home.packages = [ breakReminder productivityToday awReport ]
+      ++ lib.optional cfg.bedtime.enable bedtime
+      ++ lib.optional cfg.reports.enable reportExport;
 
     services.activitywatch = {
       enable = true;
@@ -419,5 +534,28 @@ in
       Timer.OnCalendar = "*-*-* ${cfg.summaryTime}:00";
       Install.WantedBy = [ "timers.target" ];
     };
+
+    # Runs every minute; outside the night window it exits right away.
+    systemd.user.services.bedtime = lib.mkIf cfg.bedtime.enable {
+      Unit.Description = "Bedtime warnings and screen lock";
+      Service = {
+        Type = "oneshot";
+        ExecStart = "${lib.getExe bedtime} check";
+      };
+    };
+    systemd.user.timers.bedtime = lib.mkIf cfg.bedtime.enable {
+      Unit.Description = "Bedtime warnings and screen lock";
+      Timer = {
+        OnCalendar = "*-*-* *:*:00";
+        AccuracySec = "10s";
+      };
+      Install.WantedBy = [ "timers.target" ];
+    };
+
+    # --scheduled: a catch-up run on Monday still exports the finished week.
+    systemd.user.services.report-week = reportService "Weekly activity report" "week";
+    systemd.user.timers.report-week = reportTimer "Weekly activity report" "Sun *-*-* 17:30:00";
+    systemd.user.services.report-month = reportService "Monthly activity report" "month";
+    systemd.user.timers.report-month = reportTimer "Monthly activity report" "*-*-01 09:30:00";
   };
 }
