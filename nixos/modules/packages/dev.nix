@@ -5,10 +5,10 @@
 let
   # Wrap mingw64 gcc/g++ so the linker can find mcfgthreads without overlaying
   # pkgsCross (which would force a full Wine rebuild from source).
-  mcfgthreadsLib = "${pkgs.pkgsCross.mingwW64.windows.mcfgthreads}/lib";
+  mcfgthreadsLib = "${pkgs.pkgsCross.mingw-msvcrt-x86_64.windows.mcfgthreads}/lib";
   mingwW64-gcc-wrapped = pkgs.symlinkJoin {
     name = "mingwW64-gcc-wrapped";
-    paths = [ pkgs.pkgsCross.mingwW64.buildPackages.gcc ];
+    paths = [ pkgs.pkgsCross.mingw-msvcrt-x86_64.buildPackages.gcc ];
     nativeBuildInputs = [ pkgs.makeWrapper ];
     postBuild = ''
       wrapProgram $out/bin/x86_64-w64-mingw32-gcc --add-flags "-L${mcfgthreadsLib}"
@@ -38,10 +38,10 @@ in
     }))
     python314Packages.bpython
     mingwW64-gcc-wrapped # x86_64-w64-mingw32-gcc & g++ (wrapped with mcfgthreads path)
-    pkgs.pkgsCross.mingw32.buildPackages.gcc # i686-w64-mingw32-gcc & g++
-    pkgs.pkgsCross.mingwW64.buildPackages.binutils # Binutils for 64-bit
-    pkgs.pkgsCross.mingw32.buildPackages.binutils # Binutils for 32-bit
-    pkgs.pkgsCross.mingwW64.stdenv.cc
+    pkgs.pkgsCross.mingw-msvcrt-i686.buildPackages.gcc # i686-w64-mingw32-gcc & g++
+    pkgs.pkgsCross.mingw-msvcrt-x86_64.buildPackages.binutils # Binutils for 64-bit
+    pkgs.pkgsCross.mingw-msvcrt-i686.buildPackages.binutils # Binutils for 32-bit
+    pkgs.pkgsCross.mingw-msvcrt-x86_64.stdenv.cc
     pkgs.llvmPackages.libcxxClang
     pkgs.zig
     nasm

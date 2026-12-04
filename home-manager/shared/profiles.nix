@@ -55,7 +55,6 @@ let
   securityModules = [
     inputs.burpsuite-nix.homeManagerModules.default
     ../pascal/modules/msf.nix
-    ../pascal/modules/bloodhound.nix
     ../pascal/modules/burpsuite.nix
     ../pascal/modules/jadx.nix
   ];

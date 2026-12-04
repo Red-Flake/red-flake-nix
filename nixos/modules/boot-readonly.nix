@@ -8,6 +8,11 @@ let
   cfg = config.boot.loader.systemd-boot;
   inherit (config.boot.loader) efi;
 
+  # Mirrors systemdBootBuilder in nixpkgs'
+  # nixos/modules/system/boot/loader/systemd-boot/systemd-boot.nix.
+  # replaceVarsWith fails on any mismatch, so re-sync these replacements with
+  # the builder's @placeholders@ on every NixOS release bump (26.11 dropped
+  # bootspecTools and added bootCounting/bootCountingTries).
   systemdBootBuilder = pkgs.replaceVarsWith {
     name = "systemd-boot";
     dir = "bin";
@@ -18,7 +23,6 @@ let
       inherit (pkgs) python3;
 
       systemd = config.systemd.package;
-      bootspecTools = config.boot.bootspec.package;
       nix = config.nix.package.out;
 
       timeout = if config.boot.loader.timeout == null then "menu-force" else config.boot.loader.timeout;
@@ -65,6 +69,9 @@ let
           '') cfg.extraEntries
         )}
       '';
+
+      bootCountingTries = cfg.bootCounting.tries;
+      bootCounting = if cfg.bootCounting.enable then "True" else "False";
     };
   };
 

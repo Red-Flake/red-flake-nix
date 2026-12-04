@@ -4,21 +4,16 @@
 }:
 
 let
-  patchedPwndbgSrc = pkgs.applyPatches {
-    name = "pwndbg-patched-source";
-    src = inputs.pwndbg;
-    patches = [
-      ../../patches/pwndbg-disable-capstone-fuzz.patch
-    ];
-  };
-
-  pwndbg = import "${patchedPwndbgSrc}/nix/pwndbg.nix" {
+  # Built against the host pkgs, like pwndbg's own flake does internally.
+  # (The local capstone fuzz-target patch was dropped: capstone >= 5.0.9 only
+  # adds fuzz_disasm under CAPSTONE_BUILD_TESTS, which its setup.py disables.)
+  pwndbg = import "${inputs.pwndbg}/nix/pwndbg.nix" {
     inherit pkgs;
     groups = [
       "gdb"
     ];
     inputs = inputs.pwndbg.inputs // {
-      self = patchedPwndbgSrc;
+      self = inputs.pwndbg;
     };
   };
 in

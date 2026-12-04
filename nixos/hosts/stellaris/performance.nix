@@ -74,21 +74,26 @@
   #};
 
   # Host-specific sched_ext configuration for Stellaris (Core Ultra 9 275HX + RTX 5070 Ti)
-  services.scx = {
+  # NixOS 26.11 replaced services.scx with services.scx-loader (D-Bus daemon,
+  # switch at runtime with `scxctl`). Config is written to /etc/scx_loader.toml.
+  services.scx-loader = {
     enable = lib.mkForce false; # Disable sched_ext in favor of BORE scheduler for better desktop responsiveness
 
-    # scx_bpfland: Best for desktop/KDE + occasional gaming
-    # - Designed for interactive workloads and desktop responsiveness
-    # - Handles hybrid P/E-core CPUs well
-    # - More stable than LAVD
-    scheduler = "scx_bpfland";
+    config = {
+      # scx_bpfland: Best for desktop/KDE + occasional gaming
+      # - Designed for interactive workloads and desktop responsiveness
+      # - Handles hybrid P/E-core CPUs well
+      # - More stable than LAVD
+      default_sched = "scx_bpfland";
 
-    # Low Latency mode: -m performance -w
-    # Lowers latency at cost of throughput, good for desktop/gaming/audio
-    extraArgs = [
-      "-m"
-      "performance"
-      "-w" # Wake sync for lower latency
-    ];
+      # Low Latency mode: -m performance -w
+      # Lowers latency at cost of throughput, good for desktop/gaming/audio
+      default_mode = "LowLatency";
+      scheds.scx_bpfland.lowlatency_mode = [
+        "-m"
+        "performance"
+        "-w" # Wake sync for lower latency
+      ];
+    };
   };
 }

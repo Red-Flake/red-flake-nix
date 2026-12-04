@@ -10,7 +10,7 @@
     evil-winrm-py
     openssh
     freerdp
-    rdesktop
+    #rdesktop # removed in NixOS 26.11 (unmaintained upstream); for kiosk/no-login RDP use: xfreerdp /v:HOST /sec:nla:off /cert:ignore
     remmina
     moonlight-qt
   ];

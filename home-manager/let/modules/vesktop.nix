@@ -21,7 +21,7 @@ _: {
         betterUploadButton.enable = true; # Upload with a single click, open menu with right click
         biggerStreamPreview.enable = true; # Allows enlarging stream previews
         copyFileContents.enable = true; # Adds a button to text file attachments to copy their contents
-        fixYoutubeEmbeds.enable = true; # Bypasses youtube videos being blocked from display on Discord
+        #fixYoutubeEmbeds.enable = true; # Bypasses youtube videos being blocked from display on Discord (removed upstream 2026-11-21)
         # NOTE: nixcord removed the nsfwGateBypass plugin option in the pinned revision.
         #nsfwGateBypass.enable = true; # Allows you to access NSFW channels without setting/verifying your age
 
@@ -35,7 +35,7 @@ _: {
         fakeNitro.enable = true; # Enables Stickers, and 4k streams
         volumeBooster.enable = true; # Allows you to set the user and stream volume above the default maximum
         webScreenShareFixes.enable = true; # Removes 2500kbps bitrate cap on chromium and vesktop clients
-        youtubeAdblock.enable = true; # Block ads in YouTube embeds and the WatchTogether activity via AdGuard
+        #youtubeAdblock.enable = true; # Block ads in YouTube embeds and the WatchTogether activity via AdGuard (removed upstream 2026-11-21)
       };
     };
   };

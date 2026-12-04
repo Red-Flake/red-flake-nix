@@ -8,7 +8,6 @@
   # List packages installed in system profile. To search, run:
   # $ nix search wget
   environment.systemPackages = with pkgs; [
-    bloodhound
     inputs.redflake-packages.packages.x86_64-linux.bloodhound-ce-py
     bloodhound-quickwin
     pkgsUnstable.python313Packages.impacket

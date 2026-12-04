@@ -10,6 +10,11 @@ _:
     extraConfig = "Defaults lecture=never\nDefaults passwd_timeout=0\nDefaults insults";
   };
 
+  # The setuid pkexec wrapper is opt-in since NixOS 26.11. gparted and
+  # ettercap elevate through pkexec, so keep it on every host (stellaris
+  # already gets it from programs.gamemode).
+  security.polkit.enablePkexecWrapper = true;
+
   # Polkit rules
   security.polkit.extraConfig = ''
     // Allow wheel users to suspend/hibernate without password

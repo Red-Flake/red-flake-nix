@@ -89,6 +89,7 @@ in
 
   # Set X11 cursor theme
   home.pointerCursor = {
+    enable = true; # must be explicit since home-manager 26.11
     name = "Sweet-cursors";
     gtk.enable = true;
     x11.enable = true;

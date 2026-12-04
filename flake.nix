@@ -38,13 +38,17 @@
 
   inputs = {
     # Nixpkgs (NixOS stable)
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
 
     # Nixpkgs (NixOS unstable) - for packages not available on stable
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
 
     # Pinned nixpkgs for Neo4j 4.4.11 (BloodHound CE compatibility)
     nixpkgs-neo4j-4-4-11.url = "github:NixOS/nixpkgs/7a339d87931bba829f68e94621536cad9132971a";
+
+    # Pinned nixpkgs (NixOS 26.05) for Python 2.7, which was removed in 26.11.
+    # Locked to the last 26.05 rev this flake ran, so python27Full is already cached.
+    nixpkgs-python2.url = "github:NixOS/nixpkgs/1f607aa79b6356ed45d3cd3c8079c196e79efa2c";
 
     # https://www.nyx.chaotic.cx
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
@@ -57,7 +61,7 @@
 
     # Home configuration management
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -104,6 +108,8 @@
     pwndbg = {
       url = "github:pwndbg/pwndbg";
       inputs.nixpkgs.follows = "nixpkgs";
+      # Darwin-only input; follow ours so no extra nixpkgs gets fetched.
+      inputs.nixpkgs-x86_64-darwin.follows = "nixpkgs";
     };
 
     # Nix Gaming for Steam platformOptimizations

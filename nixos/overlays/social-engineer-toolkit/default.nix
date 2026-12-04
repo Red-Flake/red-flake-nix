@@ -64,10 +64,17 @@ final: _prev:
       runHook postInstall
     '';
 
+    # One argument per element: since NixOS 26.11 makeWrapperArgs is passed
+    # as an array and no longer word-split.
     makeWrapperArgs = [
-      "--chdir ${placeholder "out"}/share/social-engineer-toolkit"
-      "--prefix PYTHONPATH : \"${placeholder "out"}/share/social-engineer-toolkit\""
-      "--run \"mkdir -p /var/lib/social-engineer-toolkit /var/lib/social-engineer-toolkit/logs\""
+      "--chdir"
+      "${placeholder "out"}/share/social-engineer-toolkit"
+      "--prefix"
+      "PYTHONPATH"
+      ":"
+      "${placeholder "out"}/share/social-engineer-toolkit"
+      "--run"
+      "mkdir -p /var/lib/social-engineer-toolkit /var/lib/social-engineer-toolkit/logs"
     ];
 
     # Project has no tests

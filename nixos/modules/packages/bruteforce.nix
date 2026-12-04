@@ -15,7 +15,7 @@
     jwtcrack
     thc-hydra
     ncrack
-    python313Packages.dirsearch
+    dirsearch # top-level app since 26.11; python313Packages.dirsearch needs >= 3.14
     # python313Packages.patator # is marked as broken
     fcrackzip
     medusa

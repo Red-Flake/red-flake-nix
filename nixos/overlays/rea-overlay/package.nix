@@ -111,11 +111,12 @@ let
     in
     python.withPackages (ps: [ ps.pwntools ]);
 
-  # Android tools (inspect_android_*): jadx-headless-mcp 0.7.1. REA reports
-  # this exact sha256 as the verified build.
+  # Android tools (inspect_android_*): jadx-headless-mcp 0.8.0 (REA 7.0.0).
+  # REA reports this exact sha256 as the verified build (JADX_RELEASE in
+  # dist/android/JadxRelease.js).
   jadxMcpJar = fetchurl {
-    url = "https://github.com/1013503897/jadx-headless-mcp/releases/download/v0.7.1/jadx-headless-mcp-0.7.1-all.jar";
-    hash = "sha256-bl6s9QC2QpK/tzxJeXwZWPbuRGRuQ+hoA5rn/rVz/3U=";
+    url = "https://github.com/1013503897/jadx-headless-mcp/releases/download/v0.8.0/jadx-headless-mcp-0.8.0-all.jar";
+    hash = "sha256-S5oBwjhFwSPCF4QBgtK18sJqfKIN7D0IgQsxD8gKI3I=";
   };
 
   # REA defaults every resource limiter to /usr/bin/prlimit.

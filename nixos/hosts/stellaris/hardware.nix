@@ -11,42 +11,31 @@
   # Gen7 needs no source patch: tuxedo_io matches this machine by
   # DMI_PRODUCT_SKU "STELLARIS16I07" (TDP table x6ar5xx).
   nixpkgs.overlays = [
-    # Update tuxedo-drivers to 4.25.0 for Linux 6.19+ compatibility
+    # Update tuxedo-drivers to 4.25.2 (nixpkgs 26.11 ships 4.25.0):
+    # 4.25.1 fixes keyboard backlights on kernel >= 7.2, 4.25.2 fixes fan
+    # control after hibernate. nixpkgs' no-cp-usr.patch already swaps the
+    # Makefile's `make ... $(MAKEFLAGS)` for $(MAKE) (kernel 7.3 cmd_sign
+    # flags) and its postInstall installs the udev rules.
     (final: prev: {
       linuxKernel = prev.linuxKernel // {
         packagesFor = kernel:
           (prev.linuxKernel.packagesFor kernel).extend (_: lpPrev: {
-            tuxedo-drivers = lpPrev.tuxedo-drivers.overrideAttrs {
-              version = "4.25.0";
+            tuxedo-drivers = lpPrev.tuxedo-drivers.overrideAttrs (old: {
+              version = "4.25.2";
               src = final.fetchFromGitLab {
                 group = "tuxedocomputers";
                 owner = "development/packages";
                 repo = "tuxedo-drivers";
-                rev = "v4.25.0";
-                hash = "sha256-AER+JPl3lem1OFV51VdOZAnr3Uy1BFSpEJNrE+shYis=";
+                rev = "v4.25.2";
+                hash = "sha256-Ph1MFLITpdEM2i3GjvIivYdzYorwmZDsV5HmxYCNa18=";
               };
 
-              # The Makefile pastes $(MAKEFLAGS) into the shell command. Since
-              # kernel 7.3 the module make flags include
-              # cmd_sign=kmodigest$$(space)$$@, which the shell cannot parse.
-              # $(MAKE) passes MAKEFLAGS to the sub-make via the environment.
-              postPatch = ''
-                substituteInPlace Makefile \
-                  --replace-fail 'make -C $(KDIR) M=$(PWD) $(MAKEFLAGS)' '$(MAKE) -C $(KDIR) M=$(PWD)'
-              '';
-
-              # v4.21.2 moved udev rules to files/usr/lib/udev/rules.d/
-              postInstall = ''
-                substituteInPlace files/usr/lib/udev/rules.d/* \
-                  --replace-quiet "/bin/bash" "${final.lib.getExe final.bash}" \
-                  --replace-quiet "/bin/sh" "${final.lib.getExe final.bash}"
-                install -Dm 0644 -t $out/etc/udev/rules.d files/usr/lib/udev/rules.d/*
-
+              postInstall = (old.postInstall or "") + ''
                 # modules_install now also runs depmod; its index files clash
                 # with the kernel's when NixOS merges modules (it reruns depmod).
                 rm -f $out/lib/modules/*/modules.*
               '';
-            };
+            });
           });
       };
     })

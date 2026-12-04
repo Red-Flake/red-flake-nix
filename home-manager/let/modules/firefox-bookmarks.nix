@@ -273,13 +273,13 @@
         name = "Package Search";
         tags = [ "nixos" ];
         keyword = "nixos";
-        url = "https://search.nixos.org/packages?channel=26.05";
+        url = "https://search.nixos.org/packages?channel=26.11";
       }
       {
         name = "Option Search";
         tags = [ "nixos" ];
         keyword = "nixos";
-        url = "https://search.nixos.org/options?channel=26.05";
+        url = "https://search.nixos.org/options?channel=26.11";
       }
       {
         name = "Nix package versions";

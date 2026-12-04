@@ -17,8 +17,8 @@ in
 
     # Initramfs settings
     initrd = {
-      # enable stage-1 bootloader
-      systemd.enable = true;
+      # systemd stage-1 is the only initrd since NixOS 26.11 (scripted
+      # initrd removed), so boot.initrd.systemd.enable no longer exists.
 
       # Enable ZFS filesystem support
       supportedFilesystems = [ "zfs" ];
@@ -56,8 +56,8 @@ in
     };
 
     # Silent boot - suppress kernel messages so Plymouth can display
+    # (boot.initrd.verbose only affected the scripted initrd; removed in 26.11)
     consoleLogLevel = 0;
-    initrd.verbose = false;
 
     # Bootloader settings
     loader = {
