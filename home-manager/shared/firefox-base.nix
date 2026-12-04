@@ -114,7 +114,9 @@ let
     "browser.newtabpage.activity-stream.default.sites" = "";
 
     # Nova UI redesign (Nightly-only, default-on since 156.0a1) - keep the old
-    # tab/toolbar design with square-ish corners
+    # tab/toolbar design with square-ish corners. Since 163.0a1 Nightly ships
+    # these as *locked* defaults, which ignore user.js; the Preferences policy
+    # below is what actually enforces them now.
     "browser.nova.enabled" = false;
     "browser.newtabpage.activity-stream.nova.enabled" = false;
 
@@ -799,6 +801,23 @@ in
             };
           }
           // cfg.extraPolicyExtensions;
+      }
+      // {
+        # Nightly 163.0a1 locks the Nova redesign on via
+        # pref("browser.nova.enabled", true, locked), so the user.js values in
+        # baseSettings are ignored. The Preferences policy may still rewrite a
+        # locked default (it unlocks, sets the default branch and relocks),
+        # which brings back the old square-cornered tab/toolbar design.
+        Preferences = {
+          "browser.nova.enabled" = {
+            Value = false;
+            Status = "locked";
+          };
+          "browser.newtabpage.activity-stream.nova.enabled" = {
+            Value = false;
+            Status = "locked";
+          };
+        };
       }
       # Lock DoH off so a Nightly change can't quietly turn it back on
       // lib.optionalAttrs (cfg.dnsProvider == "none") {
