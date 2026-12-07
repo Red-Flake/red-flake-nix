@@ -583,6 +583,11 @@
     # Lid-open resume depends on EC events, so do not use acpi.ec_no_wakeup=1.
     ACTION=="add|change", SUBSYSTEM=="power_supply", KERNEL=="AC0", ATTR{type}=="Mains", ATTR{power/wakeup}="disabled"
 
+    # Same for USB-C PD chargers: ucsi_acpi registers one power supply per USB-C
+    # connector with wakeup enabled, so plugging a charger in (or out) during
+    # s2idle woke the laptop via power_supply_changed() -> pm_stay_awake().
+    ACTION=="add|change", SUBSYSTEM=="power_supply", KERNEL=="ucsi-source-psy-*", ATTR{power/wakeup}="disabled"
+
     # Disable Thunderbolt wakeup to prevent spurious S0ix wakes (GPE46)
     # TB4 USB Controller and NHI
     ACTION=="add|bind|change", SUBSYSTEM=="pci", KERNEL=="0000:00:0d.0", ATTR{power/wakeup}="disabled"
@@ -618,10 +623,12 @@
           echo disabled > "$wakeup"
         fi
       done
-      wakeup=/sys/class/power_supply/AC0/power/wakeup
-      if [ -f "$wakeup" ]; then
-        echo disabled > "$wakeup"
-      fi
+      # AC0: barrel jack, ucsi-source-psy-*: USB-C PD chargers
+      for wakeup in /sys/class/power_supply/AC0/power/wakeup /sys/class/power_supply/ucsi-source-psy-*/power/wakeup; do
+        if [ -f "$wakeup" ]; then
+          echo disabled > "$wakeup"
+        fi
+      done
     '';
   };
 
