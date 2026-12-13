@@ -1,4 +1,5 @@
 { inputs
+, lib
 , pkgs
 , ...
 }:
@@ -13,6 +14,8 @@ let
 in
 {
   environment.systemPackages = [
-    pkgsPython2.python27Full
+    # lowPrio: python27Full also ships bin/python, pydoc, idle, python-config.
+    # Let python3 own those names; Python 2 stays reachable as python2/python2.7.
+    (lib.lowPrio pkgsPython2.python27Full)
   ];
 }

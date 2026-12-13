@@ -80,6 +80,8 @@ in
         format = "[$symbol$version]($style) ";
         symbol = " ";
         style = "bold yellow";
+        # Default order is python, python3, python2; prefer python3 explicitly.
+        python_binary = [ "python3" "python" ];
       };
 
       # Rust
