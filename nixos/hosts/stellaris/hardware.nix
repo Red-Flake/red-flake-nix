@@ -665,4 +665,44 @@
     '';
   };
 
+  # Pin the NVMe link (root port 00:06.0 -> Samsung 9100 PRO) to Gen4.
+  # At Gen5 the link came back marginal after some resumes and logged ~9000
+  # correctable receiver errors per second (RxErr: one AER interrupt each, plus a
+  # link-level replay) until the next suspend retrained it: Dec 2 20:24 to Dec 3
+  # 01:38 (~171M errors) and Dec 5 00:09 to 01:23. Storms began once S0ix worked
+  # again (2026-11-25): the BIOS sets StorageD3Enable ("platform quirk: setting
+  # simple suspend"), so every s2idle powers the drive off and the link trains
+  # from scratch on resume. No firmware fix is available on Linux (9100 PRO
+  # updates are Magician-only) and the BIOS has no PCIe speed option.
+  #
+  # Cost: uncached sequential reads, 8 jobs, 3 s (fio, 2026-12-13) gave 7.16 GB/s
+  # at Gen4 and 8.81 GB/s at Gen5. Only large parallel uncached reads reach that
+  # ceiling: ARC serves ~99.5% of reads, and 4 streams managed 4.1 GB/s at Gen5.
+  #
+  # The link can retrain at full speed during resume, so check after every resume.
+  # Ordered after stellaris-aspm-resume: both modify the port's Link Control register.
+  # Verify: cat /sys/bus/pci/devices/0000:01:00.0/current_link_speed (16.0 GT/s)
+  #         awk '$1 == "RxErr"' /sys/bus/pci/devices/0000:00:06.0/aer_dev_correctable
+  systemd.services.stellaris-nvme-gen4 = {
+    description = "Pin the NVMe PCIe link to Gen4";
+    wantedBy = [ "multi-user.target" "suspend.target" "hibernate.target" "hybrid-sleep.target" ];
+    after = [
+      "suspend.target"
+      "hibernate.target"
+      "hybrid-sleep.target"
+      "stellaris-aspm-resume.service"
+    ];
+    path = [ pkgs.pciutils ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      speed=/sys/bus/pci/devices/0000:01:00.0/current_link_speed
+      if [ "$(cat "$speed")" != "16.0 GT/s PCIe" ]; then
+        setpci -s 0000:00:06.0 CAP_EXP+0x30.w=0x4:0xf   # Target Link Speed: 16 GT/s
+        setpci -s 0000:00:06.0 CAP_EXP+0x10.w=0x20:0x20 # Retrain Link
+        sleep 1
+        echo "NVMe link now at $(cat "$speed")"
+      fi
+    '';
+  };
+
 }
