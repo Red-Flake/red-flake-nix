@@ -19,6 +19,12 @@
       owner = user;
       mode = "0400";
     };
+
+    # Git HTTPS credentials for git (home-manager/pascal/modules/git-credentials.nix)
+    secrets.git-credentials = {
+      owner = user;
+      mode = "0400";
+    };
   };
 
   environment.systemPackages = with pkgs; [
