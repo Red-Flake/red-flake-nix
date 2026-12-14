@@ -91,6 +91,12 @@ let
     "browser.sessionstore.restore_on_demand" = true;
     "browser.sessionstore.restore_pinned_tabs_on_demand" = true;
     "browser.startup.couldRestoreSession.count" = -1;
+    # Collect and write the session every 60 s instead of every 15 s; the state is
+    # gathered on the main thread and the file is several MB. A crash can lose up to
+    # a minute of tab changes.
+    "browser.sessionstore.interval" = 60000;
+    # Keep 10 recently closed tabs per window instead of 25 (smaller session file)
+    "browser.sessionstore.max_tabs_undo" = 10;
 
     # New tab page
     "browser.newtabpage.enabled" = true;
@@ -236,10 +242,6 @@ let
     "network.connectivity-service.enabled" = false;
     "browser.search.geoip.url" = "";
 
-    # Cookie banners
-    "cookiebanners.service.mode" = 2;
-    "cookiebanners.service.mode.privateBrowsing" = 2;
-
     # Media autoplay
     "media.autoplay.default" = 5;
     # HTTPS-first instead of HTTPS-only: upgrades when possible, HTTP lab targets still work
@@ -250,7 +252,6 @@ let
     # DNS over HTTPS
     "network.trr.mode" = if cfg.dnsProvider == "none" then 5 else 2;
     "network.trr.uri" = dnsProviderUri.${cfg.dnsProvider};
-    "network.trr.wait-for-portal" = true;
     "network.dns.echconfig.enabled" = true;
     "network.dns.http3_echconfig.enabled" = true;
     "security.OCSP.enabled" = 0;
@@ -279,7 +280,6 @@ let
     # Hardware acceleration
     "media.hardware-video-decoding.enabled" = true;
     "media.hardware-video-decoding.force-enabled" = true;
-    "media.ffmpeg.vaapi.enabled" = true;
     "media.rdd-vpx.enabled" = true;
     "widget.dmabuf.force-enabled" = true;
     "webgl.enable-debug-renderer-info" = false;
@@ -291,14 +291,15 @@ let
     # Network performance
     "network.http.max-connections" = 900;
     "network.http.max-persistent-connections-per-server" = 10;
-    "network.http.max-persistent-connections-per-proxy" = 10;
+    # Don't delay tracker-classified requests ("tailing"). This made Plex Web wait 3-4 s
+    # per clients.plex.tv call. Protection stays the same: trackers that ETP or uBlock
+    # block are still blocked; only the allowed ones are no longer held back.
+    "network.http.tailing.enabled" = false;
+    # Don't rate-limit how fast requests start during a page load (default: 80/s in
+    # bursts of 10). Helps request-heavy pages like Plex Web.
+    "network.http.pacing.requests.enabled" = false;
 
     # Rendering
-    "content.notify.interval" = 50;
-    "content.notify.ontimer" = true;
-    "content.interrupt.parsing" = true;
-    "content.max.tokenizing.time" = 3000;
-    "content.switch.threshold" = 250000;
     "nglayout.initialpaint.delay" = 0;
 
     # Scrolling
@@ -358,16 +359,13 @@ let
   # Scroll tuning settings (touchpad/APZ)
   scrollTuningSettings = lib.optionalAttrs cfg.enableScrollTuning {
     "apz.gtk.kinetic_scroll.enabled" = true;
-    "apz.gtk.kinetic_scroll.delta_mode" = 2;
     "apz.gtk.pangesture.delta_mode" = 2;
-    "apz.gtk.kinetic_scroll.pixel_delta_mode_multiplier" = 20;
     "apz.gtk.pangesture.pixel_delta_mode_multiplier" = 20;
     "apz.gtk.touchpad_hold.enabled" = false;
     "general.smoothScroll" = true;
     "general.smoothScroll.msdPhysics.enabled" = true;
     "apz.fling_friction" = 0.012;
     "apz.fling_min_velocity_threshold" = 4.0;
-    "layout.frame_rate.precise" = true;
   };
 
   # AI blocking settings
@@ -420,10 +418,7 @@ let
     "gfx.canvas.accelerated.force-enabled" = true;
     "widget.wayland.opaque-region.enabled" = false;
     "webgl.force-enabled" = true;
-    "layers.offmainthreadcomposition.enabled" = true;
     "layers.offmainthreadcomposition.async-animations" = true;
-    "layers.async-video.enabled" = true;
-    "html5.offmainthread" = true;
   };
 
   # Base extensions from NUR
