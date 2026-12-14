@@ -11,11 +11,12 @@ _:
     ## To protect data from corruption, in the event that you do make an edit while
     ## psd is active, any changes made will be applied the next time you start psd.
 
-    # Uncomment and set to "yes" to use overlayfs instead of a full copy to reduce
-    # the memory costs and to improve sync/unsync operations. Note that your kernel
-    # MUST have this module available in order to use this mode.
+    # psd 7 always mounts profiles with fuse-overlayfs (lower: the on-disk
+    # <profile>-backup, upper: tmpfs under $XDG_RUNTIME_DIR/psd). The old
+    # USE_OVERLAYFS switch was removed and is no longer read, so it can't be
+    # turned off here.
     #
-    USE_OVERLAYFS="no"
+    #USE_OVERLAYFS="no"
 
     # Uncomment and set to "yes" to resync on suspend to reduce potential data loss.
     # Note that your system MUST have gdbus from glib2 installed to use this mode.
