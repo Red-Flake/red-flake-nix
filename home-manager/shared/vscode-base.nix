@@ -41,7 +41,7 @@ let
     ms-vscode.powershell # PowerShell language support
 
     # --- AI ---
-    github.copilot # GitHub Copilot AI pair programmer
+    github.copilot-chat # GitHub Copilot (inline completions and chat; replaces the retired github.copilot)
   ];
 
   # Base user settings shared across all profiles

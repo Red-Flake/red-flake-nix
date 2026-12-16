@@ -24,7 +24,9 @@
     extraSettings = {
       "update.mode" = "none";
       "update.showReleaseNotes" = false;
-      "extensions.autoUpdate" = false;
+      # Not false: VS Code 1.148 only takes "on"/"off" and migrates a boolean by
+      # rewriting settings.json at startup, which fails on the read-only file.
+      "extensions.autoUpdate" = "off";
       "extensions.ignoreRecommendations" = true;
       "nixEnvSelector.useFlakes" = true;
       "editor.smoothScrolling" = true;
