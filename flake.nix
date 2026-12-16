@@ -398,6 +398,7 @@
             , homeManagerConfigs ? [ ]
             , includeSpicetify ? false
             , includeTuxedo ? false
+            , includeWallpaperEngine ? false
             , localeProfile ? "german-en"
             , extraConfig ? { }
             , nixpkgsConfig ? { }
@@ -412,7 +413,8 @@
                     "security"
                     "desktop"
                   ])
-                  sharedOverlays.desktopOverlays;
+                  sharedOverlays.desktopOverlays
+                ++ nixpkgs.lib.optionals includeWallpaperEngine sharedOverlays.wallpaperEngineOverlays;
 
               # Combined nixpkgs config
               hostNixpkgsConfig = sharedNixpkgsConfig // nixpkgsConfig;
@@ -530,6 +532,7 @@
               user = "pascal";
               isKVM = false;
               includeTuxedo = true;
+              includeWallpaperEngine = true;
               nixpkgsConfig = {
                 firefox.enablePlasmaBrowserIntegration = true;
                 nvidia.acceptLicense = true;

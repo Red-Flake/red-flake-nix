@@ -103,7 +103,13 @@ let
     # Equibop: writable settings.json + opt-in speech-dispatcher
     (import ../overlays/equibop-overlay)
   ];
+
+  # Live wallpapers (opt-in per host via includeWallpaperEngine in flake.nix)
+  wallpaperEngineOverlays = [
+    # Waywallen daemon with the open-wallpaper-engine plugin, and its Plasma plugin
+    (import ../overlays/waywallen-overlay)
+  ];
 in
 {
-  inherit baseOverlays securityOverlays desktopOverlays;
+  inherit baseOverlays securityOverlays desktopOverlays wallpaperEngineOverlays;
 }
