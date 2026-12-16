@@ -15,9 +15,31 @@
 # Workshop items. The bundled open-wallpaper-engine plugin reads them from
 # ~/.local/share/Steam/steamapps/workshop/content/431960.
 { lib, pkgs, ... }:
+let
+  # Keep waywallen on the Intel iGPU, which drives the panel and decodes the
+  # video. By default every Vulkan process loads the NVIDIA driver too, so
+  # owe-scene and waywallen-ui held /dev/nvidia0 open and the dGPU could never
+  # runtime-suspend. The daemon passes its environment to the renderers and the
+  # UI, and this also covers starting it from the app menu instead of the
+  # service. Mesa still probes /dev/dri/renderD129 once at startup, but doesn't
+  # keep it open.
+  waywallen = pkgs.symlinkJoin {
+    name = "waywallen-igpu-${pkgs.waywallen.version}";
+    paths = [ pkgs.waywallen ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    # The wrapper execs the original binary, so the daemon still finds the UI,
+    # renderers and plugins next to its own executable.
+    postBuild = ''
+      wrapProgram $out/bin/waywallen \
+        --set VK_DRIVER_FILES /run/opengl-driver/share/vulkan/icd.d/intel_icd.x86_64.json \
+        --set __EGL_VENDOR_LIBRARY_FILENAMES /run/opengl-driver/share/glvnd/egl_vendor.d/50_mesa.json
+    '';
+    inherit (pkgs.waywallen) meta;
+  };
+in
 {
   home.packages = [
-    pkgs.waywallen
+    waywallen
     pkgs.waywallen-kde # share/plasma/wallpapers/org.waywallen.kde
   ];
 
@@ -31,7 +53,7 @@
     Service = {
       # The UI opens from the tray or the app menu entry; a second `waywallen`
       # only hands over to the running daemon and starts the UI.
-      ExecStart = "${lib.getExe pkgs.waywallen} --no-ui";
+      ExecStart = "${lib.getExe waywallen} --no-ui";
       Restart = "on-failure";
       RestartSec = 5;
     };
