@@ -16,6 +16,7 @@
     wifi = {
       backend = "iwd";
       powersave = false;
+      macAddress = "stable";
     };
 
     # IPv6 privacy extensions (RFC 4941): prefer rotating temporary addresses
