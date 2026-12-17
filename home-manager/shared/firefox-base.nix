@@ -505,6 +505,7 @@ let
   # the real file and keep everything else the extension stored.
   extensionStorageScript =
     let
+      profileDir = "$HOME/${config.programs.firefox.configPath}/${config.programs.firefox.profiles.redflake.path}";
       dataDir = "$HOME/${config.programs.firefox.configPath}/${config.programs.firefox.profiles.redflake.path}/browser-extension-data";
       mkEntry = id: ext:
         let
@@ -555,6 +556,14 @@ let
           echo "Could not merge settings into $file, leaving it untouched" >&2
         fi
       }
+
+      # Never create the profile dir here. If it is missing or a dangling psd
+      # symlink, mkdir -p would plant a near-empty profile that psd's crash
+      # recovery then cannot restore over.
+      if [[ ! -d "${profileDir}" ]]; then
+        echo "Firefox profile ${profileDir} is missing or a dangling link, skipping" >&2
+        exit 0
+      fi
 
       ${lib.concatStrings (lib.mapAttrsToList mkEntry extensionSettings)}
     '';
@@ -678,6 +687,9 @@ in
       Unit = {
         Description = "Merge declared Firefox extension settings";
         Before = [ "graphical-session-pre.target" ];
+        # psd swaps the profile dir for a tmpfs link (or repairs it after a
+        # crash) at login; write through its link, never race its recovery
+        After = [ "psd.service" ];
       };
       Service = {
         Type = "oneshot";
