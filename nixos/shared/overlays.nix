@@ -102,6 +102,9 @@ let
 
     # Equibop: writable settings.json + opt-in speech-dispatcher
     (import ../overlays/equibop-overlay)
+
+    # psd: never delete the profile when recovery or unmounting fails
+    (import ../overlays/profile-sync-daemon-overlay)
   ];
 
   # Live wallpapers (opt-in per host via includeWallpaperEngine in flake.nix)

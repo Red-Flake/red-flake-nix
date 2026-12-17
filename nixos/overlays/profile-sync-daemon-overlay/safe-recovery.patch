@@ -1,0 +1,46 @@
+--- a/common/profile-sync-daemon.in
++++ b/common/profile-sync-daemon.in
+@@ -285,8 +285,14 @@
+             cp -a --reflink=auto "$TARGETTOKEEP" "$BACKUP-crashrecovery-$NOW"
+           fi
+ 
+-          mv --no-target-directory "$TARGETTOKEEP" "$DIR"
+-          rm -rf "$BACKUP"
++          # Only drop $BACKUP once the restore really happened. If something
++          # recreated $DIR in the meantime, mv fails and $BACKUP may be the
++          # only full copy of the profile left.
++          if ! mv --no-target-directory "$TARGETTOKEEP" "$DIR"; then
++            echo -e "${RED}Error: could not restore $TARGETTOKEEP to $DIR, leaving $BACKUP and $BACK_OVFS untouched${NRM}" >&2
++            exit 1
++          fi
++          [[ "$TARGETTOKEEP" != "$BACKUP" ]] && rm -rf "$BACKUP"
+         else
+           # we only find the BACKUP and no BACKOVFS then either the initial resync
+           # never occurred before the crash using overlayfs or we aren't using overlayfs
+@@ -294,7 +300,10 @@
+ 
+           if [[ $CRRE -eq 1 ]]; then
+             cp -a --reflink=auto "$BACKUP" "$BACKUP-crashrecovery-$NOW"
+-            mv --no-target-directory "$BACKUP" "$DIR"
++            if ! mv --no-target-directory "$BACKUP" "$DIR"; then
++              echo -e "${RED}Error: could not restore $BACKUP to $DIR, leaving $BACKUP untouched${NRM}" >&2
++              exit 1
++            fi
+           fi
+         fi
+       fi
+@@ -595,7 +604,13 @@
+             fi
+           fi
+           # unmount (before moving BACKUP)
+-          fusermount3 -u "$TMP"
++          # rm -rf on a still-mounted overlay deletes the live profile, so
++          # bail out and keep the profile linked if the unmount fails
++          if ! fusermount3 -u "$TMP"; then
++            echo -e "${RED}Error: failed to unmount $TMP, keeping $DIR linked to it${NRM}" >&2
++            ln -s "$TMP" "$DIR"
++            exit 1
++          fi
+           rm -rf "$TMP" "$UPPER" "$WORK"
+         fi
+ 

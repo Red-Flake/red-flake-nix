@@ -1,7 +1,6 @@
 { config
 , lib
 , pkgs
-, user
 , inputs
 , ...
 }:
@@ -300,11 +299,12 @@ in
     resyncTimer = "30min";
   };
 
-  # Fix race condition between PSD and Home Manager
-  # Ensure Home Manager completes before PSD starts
+  # psd unmounts its overlay with a bare `fusermount3`, which the unit's PATH
+  # resolves to the non-setuid store binary, so every unmount failed with EPERM.
+  # Put the setuid wrapper first. (Ordering psd after home-manager-<user> is
+  # not possible here: that is a system unit the user manager cannot see.)
   systemd.user.services.psd = lib.mkIf isDesktopHost {
-    wants = [ "home-manager-${user}.service" ];
-    after = [ "home-manager-${user}.service" ];
+    path = lib.mkBefore [ "/run/wrappers" ];
   };
 
   # Disable speech-dispatcher socket (TTS accessibility service not needed)
