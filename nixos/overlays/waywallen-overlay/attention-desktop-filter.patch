@@ -1,0 +1,17 @@
+--- a/extensions/kde/package/contents/ui/WindowModel.qml
++++ b/extensions/kde/package/contents/ui/WindowModel.qml
+@@ -62,6 +62,14 @@
+         for (let i = 0; i < tasksModel.count; i++) {
+             const idx = tasksModel.makeModelIndex(i);
+             if (_role(idx, "IsWindow") !== true)        continue;
++            // TasksModel lets windows that demand attention skip its
++            // virtual-desktop filter (demandingAttentionSkipsFilters is
++            // true and not exposed to QML), so check the desktop here.
++            if (_role(idx, "IsDemandingAttention") === true
++                && _role(idx, "IsOnAllVirtualDesktops") !== true) {
++                const vds = _role(idx, "VirtualDesktops") || [];
++                if (vds.indexOf(vdInfo.currentDesktop) === -1) continue;
++            }
+             // Mirror old WindowModel.qml's activity scoping: drop
+             // windows that explicitly list activities AND don't
+             // include the current one. Windows with no activity list

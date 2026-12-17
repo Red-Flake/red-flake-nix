@@ -25,6 +25,13 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-dd6mn6HZI000NVIyL87jQJrYUt2IdtiTrTzIUa4cOdI=";
   };
 
+  # TasksModel lets windows that demand attention skip its virtual-desktop
+  # filter (demandingAttentionSkipsFilters defaults to true and is not exposed
+  # to QML). A maximized window on another desktop flashing for attention (e.g.
+  # a chat message) then counted as maximized and kept the wallpaper paused on
+  # every desktop until it was clicked. Check the desktop by hand instead.
+  patches = [ ./attention-desktop-filter.patch ];
+
   nativeBuildInputs = [ cmake pkg-config gettext ];
 
   buildInputs = [
