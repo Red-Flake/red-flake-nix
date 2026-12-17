@@ -180,6 +180,22 @@ in
     };
   };
 
+  # Mask DrKonqi units that create ordering cycles in the user manager:
+  # - sentry-postman.path has After=default.target on top of its implicit
+  #   Before=paths.target, so at shutdown systemd drops a random stop job to
+  #   break the cycle (it dropped psd once, leaving the Firefox profile
+  #   pointing at a dead tmpfs). The postman only uploads crash reports to
+  #   KDE's Sentry, so the timer goes too.
+  # - coredump-cleanup.timer has After=timers.target, another cycle. The
+  #   cleanup service itself still runs at every login via plasma-core.target.
+  # The local crash dialog (coredump launcher/pickup) stays enabled.
+  systemd.user.units = lib.genAttrs [
+    "drkonqi-sentry-postman.path"
+    "drkonqi-sentry-postman.timer"
+    "drkonqi-coredump-cleanup.timer"
+  ]
+    (_: { enable = false; });
+
   # KDE PAM Settings
   security.pam.services = {
     login.kwallet = {
